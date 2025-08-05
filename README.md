@@ -1,5 +1,4 @@
-# 🚀 Gemma 3n Auto Labeler - Production Ready
-
+# 🚀 Gemma 3n Auto Labeler
 A comprehensive, production-ready automatic data labeling system powered by Google's Gemma 3n multimodal VLM. This system provides advanced annotation capabilities for text and image data with web scraping, data preprocessing, and multimodal analysis.
 
 ## 🌟 Key Features
