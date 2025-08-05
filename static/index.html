@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemma 3n Auto Labeler</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .nav {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-tab:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .nav-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .result pre {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-upload {
+            border: 2px dashed #e9ecef;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            transition: border-color 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+        }
+
+        .file-upload input[type="file"] {
+            display: none;
+        }
+
+        .file-upload label {
+            cursor: pointer;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Gemma 3n Auto Labeler</h1>
+            <p>Advanced multimodal data labeling powered by Google's Gemma 3n</p>
+        </div>
+
+        <div class="nav">
+            <div class="nav-tabs">
+                <div class="nav-tab active" onclick="showTab('text')">📝 Text Analysis</div>
+                <div class="nav-tab" onclick="showTab('image')">🖼️ Image Analysis</div>
+                <div class="nav-tab" onclick="showTab('scraping')">🌐 Web Scraping</div>
+                <div class="nav-tab" onclick="showTab('batch')">📁 Batch Processing</div>
+                <div class="nav-tab" onclick="showTab('status')">ℹ️ System Status</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Text Analysis Tab -->
+            <div id="text-tab" class="tab-content active">
+                <h2>Text Analysis</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>Input Text</h3>
+                        <div class="form-group">
+                            <label for="text-input">Enter text to analyze:</label>
+                            <textarea id="text-input" class="form-control" placeholder="Enter your text here...">I absolutely love this product! It's amazing and works perfectly.</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="analysis-type">Analysis Type:</label>
+                            <select id="analysis-type" class="form-control">
+                                <option value="sentiment">Sentiment Analysis</option>
+                                <option value="classification">Text Classification</option>
+                                <option value="topic">Topic Analysis</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="categories">Categories (for classification):</label>
+                            <input type="text" id="categories" class="form-control" placeholder="technology, politics, sports, entertainment">
+                        </div>
+                        <button class="btn btn-primary" onclick="analyzeText()">Analyze Text</button>
+                    </div>
+                    <div class="card">
+                        <h3>Results</h3>
+                        <div id="text-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Analysis Tab -->
+            <div id="image-tab" class="tab-content">
+                <h2>Image Analysis</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>Upload Image</h3>
+                        <div class="file-upload">
+                            <input type="file" id="image-input" accept="image/*">
+                            <label for="image-input">📁 Click to upload image or drag and drop</label>
+                        </div>
+                        <div class="form-group">
+                            <label for="image-analysis-type">Analysis Type:</label>
+                            <select id="image-analysis-type" class="form-control">
+                                <option value="detection">Object Detection</option>
+                                <option value="classification">Image Classification</option>
+                                <option value="segmentation">Semantic Segmentation</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="image-categories">Categories (for classification):</label>
+                            <input type="text" id="image-categories" class="form-control" placeholder="dog, cat, person, car">
+                        </div>
+                        <div class="form-group">
+                            <label for="confidence-threshold">Confidence Threshold:</label>
+                            <input type="range" id="confidence-threshold" class="form-control" min="0" max="1" step="0.1" value="0.5">
+                            <span id="confidence-value">0.5</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="analyzeImage()">Analyze Image</button>
+                    </div>
+                    <div class="card">
+                        <h3>Results</h3>
+                        <div id="image-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Web Scraping Tab -->
+            <div id="scraping-tab" class="tab-content">
+                <h2>Web Scraping</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>Scraping Configuration</h3>
+                        <div class="form-group">
+                            <label for="scraping-query">Search Query:</label>
+                            <input type="text" id="scraping-query" class="form-control" placeholder="cute dogs, technology news, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label for="data-type">Data Type:</label>
+                            <select id="data-type" class="form-control">
+                                <option value="text">Text</option>
+                                <option value="image">Images</option>
+                                <option value="both">Both</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="scraping-source">Source:</label>
+                            <select id="scraping-source" class="form-control">
+                                <option value="google">Google</option>
+                                <option value="bing">Bing</option>
+                                <option value="unsplash">Unsplash</option>
+                                <option value="news">News API</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="max-results">Max Results:</label>
+                            <input type="number" id="max-results" class="form-control" min="1" max="50" value="10">
+                        </div>
+                        <button class="btn btn-primary" onclick="scrapeData()">Start Scraping</button>
+                    </div>
+                    <div class="card">
+                        <h3>Scraping Results</h3>
+                        <div id="scraping-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batch Processing Tab -->
+            <div id="batch-tab" class="tab-content">
+                <h2>Batch Processing</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>Batch Configuration</h3>
+                        <div class="form-group">
+                            <label for="batch-task">Task Type:</label>
+                            <select id="batch-task" class="form-control">
+                                <option value="sentiment">Sentiment Analysis</option>
+                                <option value="classification">Text Classification</option>
+                                <option value="detection">Object Detection</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="batch-data-path">Data Directory:</label>
+                            <input type="text" id="batch-data-path" class="form-control" placeholder="/path/to/data">
+                        </div>
+                        <div class="form-group">
+                            <label for="batch-output-path">Output Directory:</label>
+                            <input type="text" id="batch-output-path" class="form-control" placeholder="/path/to/output">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="batch-preprocessing" checked> Enable Preprocessing
+                            </label>
+                        </div>
+                        <button class="btn btn-primary" onclick="processBatch()">Start Batch Processing</button>
+                    </div>
+                    <div class="card">
+                        <h3>Batch Results</h3>
+                        <div id="batch-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status Tab -->
+            <div id="status-tab" class="tab-content">
+                <h2>System Status</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>API Status</h3>
+                        <div id="api-status"></div>
+                        <button class="btn btn-secondary" onclick="checkStatus()">Check Status</button>
+                    </div>
+                    <div class="card">
+                        <h3>Model Information</h3>
+                        <div id="model-info"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active class to clicked nav tab
+            event.target.classList.add('active');
+        }
+
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Processing...</p>
+                </div>
+            `;
+        }
+
+        function showResult(elementId, data, isError = false) {
+            const resultDiv = document.getElementById(elementId);
+            if (isError) {
+                resultDiv.innerHTML = `
+                    <div class="status error">
+                        <strong>Error:</strong> ${data}
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="status success">
+                        <strong>Success!</strong> Analysis completed.
+                    </div>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            }
+        }
+
+        async function analyzeText() {
+            const text = document.getElementById('text-input').value;
+            const analysisType = document.getElementById('analysis-type').value;
+            const categories = document.getElementById('categories').value;
+
+            if (!text.trim()) {
+                showResult('text-result', 'Please enter some text to analyze.', true);
+                return;
+            }
+
+            showLoading('text-result');
+
+            try {
+                const requestData = {
+                    text: text,
+                    analysis_type: analysisType,
+                    include_emotion: true
+                };
+
+                if (analysisType === 'classification' && categories) {
+                    requestData.categories = categories.split(',').map(cat => cat.trim());
+                }
+
+                const response = await fetch(`${API_BASE}/api/analyze/text`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('text-result', result);
+                } else {
+                    showResult('text-result', result.detail || 'Analysis failed', true);
+                }
+            } catch (error) {
+                showResult('text-result', `Network error: ${error.message}`, true);
+            }
+        }
+
+        async function analyzeImage() {
+            const fileInput = document.getElementById('image-input');
+            const analysisType = document.getElementById('image-analysis-type').value;
+            const categories = document.getElementById('image-categories').value;
+            const confidenceThreshold = document.getElementById('confidence-threshold').value;
+
+            if (!fileInput.files[0]) {
+                showResult('image-result', 'Please select an image to analyze.', true);
+                return;
+            }
+
+            showLoading('image-result');
+
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+                formData.append('analysis_type', analysisType);
+                formData.append('confidence_threshold', confidenceThreshold);
+
+                if (categories) {
+                    formData.append('categories', categories);
+                }
+
+                const response = await fetch(`${API_BASE}/api/analyze/image`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('image-result', result);
+                } else {
+                    showResult('image-result', result.detail || 'Image analysis failed', true);
+                }
+            } catch (error) {
+                showResult('image-result', `Network error: ${error.message}`, true);
+            }
+        }
+
+        async function scrapeData() {
+            const query = document.getElementById('scraping-query').value;
+            const dataType = document.getElementById('data-type').value;
+            const source = document.getElementById('scraping-source').value;
+            const maxResults = document.getElementById('max-results').value;
+
+            if (!query.trim()) {
+                showResult('scraping-result', 'Please enter a search query.', true);
+                return;
+            }
+
+            showLoading('scraping-result');
+
+            try {
+                const requestData = {
+                    query: query,
+                    data_type: dataType,
+                    source: source,
+                    max_results: parseInt(maxResults)
+                };
+
+                const response = await fetch(`${API_BASE}/api/scrape-data`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('scraping-result', result);
+                } else {
+                    showResult('scraping-result', result.detail || 'Scraping failed', true);
+                }
+            } catch (error) {
+                showResult('scraping-result', `Network error: ${error.message}`, true);
+            }
+        }
+
+        async function processBatch() {
+            const taskType = document.getElementById('batch-task').value;
+            const dataPath = document.getElementById('batch-data-path').value;
+            const outputPath = document.getElementById('batch-output-path').value;
+            const preprocessing = document.getElementById('batch-preprocessing').checked;
+
+            if (!dataPath || !outputPath) {
+                showResult('batch-result', 'Please provide both data and output paths.', true);
+                return;
+            }
+
+            showLoading('batch-result');
+
+            try {
+                const requestData = {
+                    task_type: taskType,
+                    data_path: dataPath,
+                    output_path: outputPath,
+                    preprocessing: preprocessing
+                };
+
+                const response = await fetch(`${API_BASE}/api/process-batch`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('batch-result', result);
+                } else {
+                    showResult('batch-result', result.detail || 'Batch processing failed', true);
+                }
+            } catch (error) {
+                showResult('batch-result', `Network error: ${error.message}`, true);
+            }
+        }
+
+        async function checkStatus() {
+            showLoading('api-status');
+
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('api-status').innerHTML = `
+                        <div class="status success">
+                            <strong>API Status:</strong> ${result.status}
+                        </div>
+                        <p><strong>Auto Labeler:</strong> ${result.auto_labeler ? 'Available' : 'Not Available'}</p>
+                    `;
+                } else {
+                    document.getElementById('api-status').innerHTML = `
+                        <div class="status error">
+                            <strong>API Status:</strong> Error
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('api-status').innerHTML = `
+                    <div class="status error">
+                        <strong>API Status:</strong> Connection Failed
+                    </div>
+                `;
+            }
+        }
+
+        async function getModelInfo() {
+            try {
+                const response = await fetch(`${API_BASE}/api/model-info`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('model-info').innerHTML = `
+                        <div class="status info">
+                            <strong>Model:</strong> ${result.model_name || 'Unknown'}
+                        </div>
+                        <p><strong>Device:</strong> ${result.device || 'Unknown'}</p>
+                        <p><strong>Parameters:</strong> ${result.parameters ? result.parameters.toLocaleString() : 'Unknown'}</p>
+                    `;
+                } else {
+                    document.getElementById('model-info').innerHTML = `
+                        <div class="status error">
+                            <strong>Model Info:</strong> Not Available
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('model-info').innerHTML = `
+                    <div class="status error">
+                        <strong>Model Info:</strong> Connection Failed
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set up confidence threshold display
+            const confidenceSlider = document.getElementById('confidence-threshold');
+            const confidenceValue = document.getElementById('confidence-value');
+            
+            confidenceSlider.addEventListener('input', function() {
+                confidenceValue.textContent = this.value;
+            });
+
+            // Check initial status
+            checkStatus();
+            getModelInfo();
+        });
+    </script>
+</body>
+</html> 

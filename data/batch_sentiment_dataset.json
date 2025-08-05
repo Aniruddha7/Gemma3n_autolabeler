@@ -1,0 +1,57 @@
+{
+  "task": "sentiment_analysis",
+  "model": "gemma3n:e4b",
+  "total_samples": 5,
+  "results": [
+    {
+      "file_path": "data\\sample_texts\\batch_sample_1.txt",
+      "text": "I love this amazing product! It's fantastic!",
+      "sentiment": {
+        "sentiment": "positive",
+        "confidence": 0.85,
+        "emotion": "joy",
+        "intensity": "medium"
+      }
+    },
+    {
+      "file_path": "data\\sample_texts\\batch_sample_2.txt",
+      "text": "This service is terrible and disappointing.",
+      "sentiment": {
+        "sentiment": "negative",
+        "confidence": 0.8,
+        "emotion": "sadness",
+        "intensity": "medium"
+      }
+    },
+    {
+      "file_path": "data\\sample_texts\\batch_sample_3.txt",
+      "text": "The weather is quite pleasant today.",
+      "sentiment": {
+        "sentiment": "neutral",
+        "confidence": 0.7,
+        "emotion": "neutral",
+        "intensity": "medium"
+      }
+    },
+    {
+      "file_path": "data\\sample_texts\\batch_sample_4.txt",
+      "text": "I'm thrilled about the new features!",
+      "sentiment": {
+        "sentiment": "neutral",
+        "confidence": 0.7,
+        "emotion": "neutral",
+        "intensity": "medium"
+      }
+    },
+    {
+      "file_path": "data\\sample_texts\\batch_sample_5.txt",
+      "text": "This is just okay, nothing special.",
+      "sentiment": {
+        "sentiment": "neutral",
+        "confidence": 0.7,
+        "emotion": "neutral",
+        "intensity": "medium"
+      }
+    }
+  ]
+}
